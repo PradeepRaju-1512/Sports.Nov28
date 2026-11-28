@@ -2,7 +2,7 @@
 
 <img src="client/public/images/college.webp" alt="IIIT Tiruchirappalli Sports Hero Banner" width="100%" />
 
-# 🏆 IIITT Sports & Prothymos Platform
+#  IIITT Sports Platform
 
 **Official Campus Athletics, Club Inductions, Multi-Sport Live Scoring, IPL-Style Prothymos Auction & Permanent Sports Archive for Indian Institute of Information Technology Tiruchirappalli (IIIT Trichy)**
 
