@@ -566,5 +566,5 @@ npm start            # Test production bundle locally on PORT 3000
 ---
 
 <div align="center">
-  <sub>Built for <b>IIIT Tiruchirappalli (IIITT)</b> Sports Council &amp; Prothymos</sub>
+  <sub>Built for <b>IIIT Tiruchirappalli (IIITT) Sports</b></sub>
 </div>
