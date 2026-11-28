@@ -76,72 +76,84 @@ The platform ships with a persistent **Dual Theme System** (`dark` editorial aes
   </tr>
   <tr>
     <td align="center" width="20%">
-      <img src="client/public/images/clubs/cricket.webp" alt="Cricket Club" width="100" /><br />
-      <b>Cricket</b><br /><sub><code>/clubs/cricket</code></sub>
+      <img src="client/public/images/clubs/cricket.webp" alt="Cricket Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Cricket</b><br />
+      <sub><code>/clubs/cricket</code></sub>
     </td>
     <td align="center" width="20%">
-      <img src="client/public/images/clubs/football.webp" alt="Football Club" width="100" /><br />
-      <b>Football</b><br /><sub><code>/clubs/football</code></sub>
+      <img src="client/public/images/clubs/football.webp" alt="Football Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Football</b><br />
+      <sub><code>/clubs/football</code></sub>
     </td>
     <td align="center" width="20%">
-      <img src="client/public/images/clubs/volleyball.webp" alt="Volleyball Club" width="100" /><br />
-      <b>Volleyball</b><br /><sub><code>/clubs/volleyball</code></sub>
+      <img src="client/public/images/clubs/volleyball.webp" alt="Volleyball Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Volleyball</b><br />
+      <sub><code>/clubs/volleyball</code></sub>
     </td>
     <td align="center" width="20%">
-      <img src="client/public/images/clubs/kabaddi.webp" alt="Kabaddi Club" width="100" /><br />
-      <b>Kabaddi</b><br /><sub><code>/clubs/kabaddi</code></sub>
+      <img src="client/public/images/clubs/kabaddi.webp" alt="Kabaddi Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Kabaddi</b><br />
+      <sub><code>/clubs/kabaddi</code></sub>
     </td>
     <td align="center" width="20%">
-      <img src="client/public/images/clubs/kho_kho.webp" alt="Kho Kho Club" width="100" /><br />
-      <b>Kho Kho</b><br /><sub><code>/clubs/kho_kho</code></sub>
+      <img src="client/public/images/clubs/kho_kho.webp" alt="Kho Kho Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Kho Kho</b><br />
+      <sub><code>/clubs/kho_kho</code></sub>
     </td>
   </tr>
-</table>
-
-<table>
   <tr>
-    <th colspan="4">Indoor Games (4 Clubs)</th>
+    <th colspan="5">Indoor Games (4 Clubs)</th>
   </tr>
   <tr>
-    <td align="center" width="25%">
-      <img src="client/public/images/clubs/badminton.webp" alt="Badminton Club" width="100" /><br />
-      <b>Badminton</b><br /><sub><code>/clubs/badminton</code></sub>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/badminton.webp" alt="Badminton Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Badminton</b><br />
+      <sub><code>/clubs/badminton</code></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="client/public/images/clubs/table_tennis.webp" alt="Table Tennis Club" width="100" /><br />
-      <b>Table Tennis</b><br /><sub><code>/clubs/table_tennis</code></sub>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/table_tennis.webp" alt="Table Tennis Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Table Tennis</b><br />
+      <sub><code>/clubs/table_tennis</code></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="client/public/images/clubs/carrom.webp" alt="Carrom Club" width="100" /><br />
-      <b>Carrom</b><br /><sub><code>/clubs/carrom</code></sub>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/carrom.webp" alt="Carrom Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Carrom</b><br />
+      <sub><code>/clubs/carrom</code></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="client/public/images/clubs/chess.webp" alt="Chess Club" width="100" /><br />
-      <b>Chess</b><br /><sub><code>/clubs/chess</code></sub>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/chess.webp" alt="Chess Club" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>Chess</b><br />
+      <sub><code>/clubs/chess</code></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="client/public/images/college.webp" alt="IIITT Sports Council" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br />
+      <b>9 Clubs Total</b><br />
+      <sub><code>5 Outdoor · 4 Indoor</code></sub>
     </td>
   </tr>
 </table>
 
 <details>
-<b>Light-Mode Club Artwork Variants (<code>*-l.webp</code>)</b>
+<summary><b>Light-Mode Club Artwork Variants (<code>*-l.webp</code>)</b></summary>
 <br />
 <table>
   <tr>
-    <td align="center"><img src="client/public/images/clubs/cricket-l.webp" alt="Cricket Light" width="72" /><br /><sub>Cricket</sub></td>
-    <td align="center"><img src="client/public/images/clubs/football-l.webp" alt="Football Light" width="72" /><br /><sub>Football</sub></td>
-    <td align="center"><img src="client/public/images/clubs/volleyball-l.webp" alt="Volleyball Light" width="72" /><br /><sub>Volleyball</sub></td>
-    <td align="center"><img src="client/public/images/clubs/kabaddi-l.webp" alt="Kabaddi Light" width="72" /><br /><sub>Kabaddi</sub></td>
-    <td align="center"><img src="client/public/images/clubs/kho_kho-l.webp" alt="Kho Kho Light" width="72" /><br /><sub>Kho Kho</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/cricket-l.webp" alt="Cricket Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Cricket</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/football-l.webp" alt="Football Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Football</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/volleyball-l.webp" alt="Volleyball Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Volleyball</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/kabaddi-l.webp" alt="Kabaddi Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Kabaddi</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/kho_kho-l.webp" alt="Kho Kho Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Kho Kho</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="client/public/images/clubs/badminton-l.webp" alt="Badminton Light" width="72" /><br /><sub>Badminton</sub></td>
-    <td align="center"><img src="client/public/images/clubs/table_tennis-l.webp" alt="Table Tennis Light" width="72" /><br /><sub>Table Tennis</sub></td>
-    <td align="center"><img src="client/public/images/clubs/carrom-l.webp" alt="Carrom Light" width="72" /><br /><sub>Carrom</sub></td>
-    <td align="center"><img src="client/public/images/clubs/chess-l.webp" alt="Chess Light" width="72" /><br /><sub>Chess</sub></td>
-    <td align="center"><sub>Auto-swaps via<br /><code>themeImages.ts</code></sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/badminton-l.webp" alt="Badminton Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Badminton</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/table_tennis-l.webp" alt="Table Tennis Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Table Tennis</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/carrom-l.webp" alt="Carrom Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Carrom</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/clubs/chess-l.webp" alt="Chess Light" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Chess</sub></td>
+    <td align="center" width="20%"><img src="client/public/images/college-l.jpeg" alt="Light Theme Hero" width="120" height="120" style="object-fit: cover; border-radius: 8px;" /><br /><sub>Light Hero</sub></td>
   </tr>
 </table>
 </details>
+
 
 ### Application Screens (Optional Screenshot Gallery)
 
