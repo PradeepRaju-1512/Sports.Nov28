@@ -1,0 +1,286 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: "Oswald", "Impact", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg-panel: #161618;
+  --bg-elevated: #111113;
+  --ink-primary: #f5f2eb;
+  --ink-muted: #8b8680;
+  --border-rule: rgba(255, 255, 255, 0.14);
+  --unread-bg: #1b1314;
+  --unread-border: rgba(185, 28, 28, 0.45);
+}
+
+.alert-banner {
+  background-color: #b91c1c;
+  color: #f4efe6;
+}
+
+.alert-banner *,
+.alert-banner .banner-title {
+  color: inherit !important;
+}
+
+.photo-overlay-title {
+  color: #f5f2eb !important;
+}
+
+.photo-overlay-sub {
+  color: #fbbf24 !important;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #111113;
+    color: #f5f2eb;
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.025em;
+    line-height: 1.08;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d0d0f;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2c2b2e;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b91c1c;
+  }
+}
+
+.hero-title,
+.section-heading,
+.page-title,
+.card-title,
+.banner-title,
+.font-editorial {
+  font-family: var(--font-display);
+  letter-spacing: 0.025em;
+  line-height: 1.08;
+  text-transform: uppercase;
+}
+
+.hero-title-dark-scrim {
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
+.hero-title-light-scrim {
+  text-shadow: 0 2px 16px rgba(255, 255, 255, 0.95), 0 1px 4px rgba(255, 255, 255, 0.85);
+}
+
+.font-mono,
+.tabular-score {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rdr-panel {
+  background: #161618;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rdr-border-crimson {
+  border: 1px solid rgba(185, 28, 28, 0.45);
+}
+
+.rdr-section-title {
+  font-family: var(--font-display);
+  border-left: 2px solid #dc2626;
+  padding-left: 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.08;
+  text-transform: uppercase;
+  color: #f5f2eb;
+}
+
+@keyframes auctionSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bidPop {
+  0% {
+    transform: scale(0.94);
+    text-shadow: 0 0 0 rgba(217, 119, 6, 0);
+  }
+  50% {
+    transform: scale(1.06);
+    text-shadow: 0 0 24px rgba(245, 158, 11, 0.55);
+  }
+  100% {
+    transform: scale(1);
+    text-shadow: 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+
+@keyframes gavelStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.animate-auction-slide {
+  animation: auctionSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-bid-pop {
+  animation: bidPop 0.3s ease-out;
+}
+
+.animate-gavel-stamp {
+  animation: gavelStamp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.leading-gold-glow {
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.75), 0 0 24px rgba(217, 119, 6, 0.25);
+}
+
+/* ============================================================================
+   LIGHT MODE (data-theme="light" — Notion-Inspired Clean Daylight)
+   ============================================================================ */
+html[data-theme="light"] {
+  --bg-panel: #ffffff;
+  --bg-elevated: #f7f7f5;
+  --ink-primary: #191919;
+  --ink-muted: #6b6b6b;
+  --border-rule: #e5e5e3;
+  --unread-bg: #fef3c7;
+  --unread-border: #f59e0b;
+}
+
+html[data-theme="light"] .alert-banner {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-bottom: 1px solid #f59e0b;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #ffffff;
+  color: #191919;
+}
+
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] .hero-title,
+html[data-theme="light"] .section-heading,
+html[data-theme="light"] .page-title,
+html[data-theme="light"] .card-title,
+html[data-theme="light"] .banner-title,
+html[data-theme="light"] .font-editorial {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #191919;
+}
+
+html[data-theme="light"] .rdr-panel {
+  background: #f7f7f5;
+  border: 1px solid #e5e5e3;
+  color: #191919;
+}
+
+html[data-theme="light"] .rdr-border-crimson {
+  border: 1px solid #e5e5e3;
+}
+
+html[data-theme="light"] .rdr-section-title {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border-left: 3px solid #191919;
+  color: #191919;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+html[data-theme="light"] header,
+html[data-theme="light"] footer {
+  background-color: #ffffff !important;
+  border-color: #e5e5e3 !important;
+  color: #191919 !important;
+}
+
+html[data-theme="light"] .bg-\[\#08080A\],
+html[data-theme="light"] .bg-\[\#0D0D0F\],
+html[data-theme="light"] .bg-\[\#101012\],
+html[data-theme="light"] .bg-\[\#111113\],
+html[data-theme="light"] .bg-\[\#141418\],
+html[data-theme="light"] .bg-\[\#161618\] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .text-\[\#F5F2EB\],
+html[data-theme="light"] .text-\[\#D6CFC2\] {
+  color: #191919 !important;
+}
+
+html[data-theme="light"] .text-\[\#8B8680\] {
+  color: #6b6b6b !important;
+}
+
+html[data-theme="light"] .text-\[\#D97706\],
+html[data-theme="light"] .text-\[\#F59E0B\],
+html[data-theme="light"] .text-\[\#FDE047\],
+html[data-theme="light"] .text-\[\#FCD34D\] {
+  color: #92400e !important;
+}
+
+html[data-theme="light"] .text-\[\#FCA5A5\] {
+  color: #b91c1c !important;
+}
+
+html[data-theme="light"] .theme-popover,
+html[data-theme="light"] .theme-popover * {
+  color: #191919;
+}
+
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/15 {
+  border-color: #e5e5e3 !important;
+}
+
+html[data-theme="light"] .bg-\[\#B91C1C\],
+html[data-theme="light"] .bg-\[\#DC2626\] {
+  background-color: #191919 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-\[\#B91C1C\] *,
+html[data-theme="light"] .bg-\[\#DC2626\] * {
+  color: #ffffff !important;
+}
