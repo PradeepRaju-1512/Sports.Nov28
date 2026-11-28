@@ -1,216 +1,575 @@
+<div align="center">
 
-# IIITT Sports Platform —  Project Summary
+<img src="client/public/images/college.webp" alt="IIIT Tiruchirappalli Sports Hero Banner" width="100%" />
 
----
+# 🏆 IIITT Sports & Prothymos Platform
 
-## Section 1: Executive Summary & Architecture Overview
+**Official Campus Athletics, Club Inductions, Multi-Sport Live Scoring, IPL-Style Prothymos Auction & Permanent Sports Archive for Indian Institute of Information Technology Tiruchirappalli (IIIT Trichy)**
 
-The **IIITT Sports & Prothymos Platform** is a full-stack campus athletics, tournament management, live multi-sport scoring, and IPL-style player auction system built for **Indian Institute of Information Technology Tiruchirappalli (IIIT Trichy / IIITT)**.
+<p>
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=08080A" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20+" />
+  <img src="https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express 4" />
+  <img src="https://img.shields.io/badge/PostgreSQL-43_Tables-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Drizzle_ORM-Type--Safe-C5F74F?style=for-the-badge&logo=drizzle&logoColor=08080A" alt="Drizzle ORM" />
+</p>
 
-### Tech Stack
-- **Frontend:** React 18, TypeScript, Vite 6, React Router v7, Tailwind CSS 3, Lucide Icons, `qrcode.react`, `chess.js`
-- **Backend:** Node.js, Express 4, TypeScript (`tsx` in dev, `esbuild` bundle in production), Zod 4, Multer (memory storage, 2 MB cap), Helmet, Compression, Cookie-Parser, CORS
-- **Database & ORM:** PostgreSQL with Drizzle ORM (`drizzle-orm` + `drizzle-kit`), `pg` connection pool, composite indexes, row-level `FOR UPDATE` locking, optimistic `version` concurrency control, and `idempotency_keys`
-- **Real-Time Sync:** Single shared Server-Sent Events (SSE) stream (`/api/stream`) with per-user/per-IP connection caps, 25s heartbeats, uncompressed delivery, and compact delta payloads for live auction bidding and match scoring
-- **Storage:** Configurable local `UPLOAD_DIR` / unified `PLAYER_UPLOADS_DIR` (`<UPLOADS_DIR>/players`) with optional S3-compatible object storage (`S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`) and magic-byte MIME validation
+<p>
+  <img src="https://img.shields.io/badge/Real--Time-Server--Sent_Events-DC2626?style=flat-square" alt="SSE" />
+  <img src="https://img.shields.io/badge/Sports_Supported-9_Event--Sourced_Engines-D97706?style=flat-square" alt="9 Sports" />
+  <img src="https://img.shields.io/badge/Tests-20%2F20_Passing-10B981?style=flat-square" alt="Tests Passing" />
+  <img src="https://img.shields.io/badge/Deploy-Render_%2B_Neon-46E3B7?style=flat-square" alt="Render + Neon" />
+</p>
 
-### Core Architecture & Modules
-1. **Authentication, Sessions & RBAC (`server/middleware/auth.ts`, `server/middleware/rbac.ts`, `server/routes/auth.ts`, `server/lib/security.ts`):**
-   - `HttpOnly; SameSite=Lax` signed JWT session cookies (`iiitt_session`) with `Secure` enabled in production.
-   - Production fail-fast boot checks (`validateProductionSessionSecret`, `validateProductionDemoConfig`, `validateProductionDeployConfig`) enforcing strong `SESSION_SECRET`, blocking `ENABLE_DEMO_SWITCHER` and direct email/test logins in production, and validating `CORS_ORIGIN` and `GOOGLE_REDIRECT_URI`.
-   - `@iiitt.ac.in` Google OAuth2 server-side flow with CSRF `state` cookie (`iiitt_oauth_state`) plus automatic linking of unclaimed alumni/student player profiles.
-   - Strict role-based access control: `FACULTY_ADVISOR` and `SPORTS_SECRETARY` (`hasGlobalSportsAuthority`), `CLUB_SECRETARY`, batch-scoped `CLUB_COORDINATOR` (`1ST`–`4TH`, `MTECH`, `ALL`), match-assigned `MATCH_SCORER`, auction-scoped `AUCTION_OPERATOR`, tournament-scoped `CAPTAIN`, and `CLUB_MEMBER` / `STUDENT`. Non-student accounts (`FACULTY_ADVISOR`, `EQUIPMENT_STAFF`, `SUPER_ADMIN`) are excluded from student rosters, roles, and auction pools (`assertStudentCandidate`, `getExcludedNonStudentIds`).
+[Architecture](#-system-architecture--real-time-sse-sync) •
+[Visual Showcase](#-visual-showcase--dual-theme-system) •
+[Features](#-complete-feature-breakdown) •
+[9-Sport Scorer](#-event-sourced-9-sport-live-scoring-engine) •
+[Prothymos Auction](#-prothymos-multi-sport-auction--169-projector) •
+[Database Schema](#-database-architecture-43-postgresql-tables) •
+[Local Setup](#-local-development-setup) •
+[Deploy](#-production-deployment-neon--render)
 
-2. **Database Schema (`server/db/schema.ts`):**
-   - 43 PostgreSQL tables covering users, player profiles, roles & role requests, 9 sports & sports clubs, club memberships & activities, tournaments & tournament sports, teams, team rosters, standings, matches, event-sourced `match_events`, `player_match_stats`, Prothymos auctions (`auctions`, `auction_rounds`, `auction_franchises`, `auction_team_registrations`, `auction_registrations`, `auction_bids`, `rtm_eligibility`, `captain_watchlists`), facilities/equipment/community tables, announcements, notifications, `site_settings`, `audit_logs`, and `idempotency_keys`.
-   - Composite indexes across `matches`, `teams`, `auction_bids`, `auction_registrations`, `auction_franchises`, `club_memberships`, `role_requests`, `announcements`, and `tournaments`.
-
-3. **9 Sports Clubs & Batch-Wise Inductions (`server/routes/clubs.ts`, `client/src/pages/ClubPage.tsx`):**
-   - Covers Outdoor (`cricket`, `football`, `volleyball`, `kabaddi`, `kho_kho`) and Indoor (`badminton`, `table_tennis`, `carrom`, `chess`) clubs.
-   - Atomic induction state machine: `APPLIED -> TRIAL_ATTENDED -> INDUCTED | REJECTED` (and `APPLIED -> REJECTED`, `REJECTED -> APPLIED`), with batch-scoped coordinator trial evaluation and Club/Sports Secretary final decisions.
-   - Public endpoints sanitize `trialNotes`, `evaluationScore`, `userId`, and `rollNumber`.
-
-4. **Tournaments, Rosters, Standings & Archive (`server/routes/tournaments.ts`, `server/routes/archive.ts`, `client/src/pages/TournamentPage.tsx`, `client/src/pages/ArchivePage.tsx`):**
-   - Supports `AUCTION` and `CAPTAIN_SUBMISSION` roster modes and `COMBINED` / `SEPARATE_BOYS_GIRLS` gender split modes.
-   - Captain team submission/resubmission workflow (`DRAFT`, `SUBMITTED`, `CHANGES_REQUESTED`, `APPROVED`, `LOCKED`, `REJECTED`), automatic `CAPTAIN` role grant/revocation, MOTM & Man of the Tournament (MOTT) tracking, and permanent historical sports archive (`/archive/:year/:tournamentId/:sportSlug`) plus legacy archive entry (`POST /api/archive/legacy`).
-
-5. **Event-Sourced 9-Sport Live Scoring (`/scorer`, `shared/scoring/`, `server/routes/matches.ts`, `client/src/pages/ScorerPage.tsx`):**
-   - Pure deterministic reducers (`shared/scoring/reducers/*`) for Cricket, Football, Volleyball, Badminton, Table Tennis, Kabaddi, Kho Kho, Carrom, and Chess (`chess.js`), plus scorecard builders (`shared/scoring/scorecard.ts`) and standings engine (`shared/scoring/standings.ts`).
-   - Timestamp-anchored match clock (`clockRunning`, `clockAnchorMs`, `clockAccumulatedMs`) with `serverNowMs` drift compensation, offline action queue, per-action `X-Idempotency-Key`, optimistic `version` checks, `LIVE`-only event voiding/editing, and match-scoped lineups.
-
-6. **Prothymos Multi-Sport & Gender-Split Auction + 16:9 Projector (`server/routes/auction.ts`, `client/src/pages/AuctionPage.tsx`, `client/src/pages/LiveAuctionPage.tsx`):**
-   - Pre-stage operator session launcher (Sport + Gender Track when `SEPARATE_BOYS_GIRLS`), `crypto.randomInt` pool shuffling, purse & `CLUB`/`NON_CLUB` quota guardrails (`computeMaxAllowedBid`), RTM eligibility & undo/revert with automatic tournament roster sync, Captain Watchlist, and CSV roster export with formula-injection sanitization.
-   - Full-bleed 16:9 `/live-auction/projector` route rendered outside `<Layout>` and locked to `data-theme="dark"`.
-
-7. **Dual Theme System (`dark` + `light`) & Real-Time UI (`client/src/context/AppContext.tsx`, `client/src/index.css`, `client/src/lib/themeImages.ts`):**
-   - Persistent `iiitt-theme` (`"dark" | "light"`), theme-aware hero/club imagery (`/images/college.webp` vs `/images/college-l.jpeg`, `/images/clubs/<slug>.webp` vs `/images/clubs/<slug>-l.webp`), high-contrast banners/badges/popovers, and responsive desktop + mobile navigation.
+</div>
 
 ---
 
-# IIITT Sports & Prothymos Platform — Complete Feature Breakdown for `README.md`
+## 📖 Executive Overview
 
-The **IIITT Sports & Prothymos Platform** is a full-stack web application and mobile-responsive PWA built for **Indian Institute of Information Technology Tiruchirappalli (IIIT Trichy / IIITT)**. Everything runs on a single vertically integrated PostgreSQL source of truth: **Club Induction $\rightarrow$ Prothymos Auction (or Captain Team Submission) $\rightarrow$ Verified Squad Roster $\rightarrow$ Match Lineup $\rightarrow$ Event-Sourced 9-Sport Live Scoring $\rightarrow$ Automated Standings & Player Profiles $\rightarrow$ Permanent Sports Archive**.
+The **IIITT Sports & Prothymos Platform** replaces scattered spreadsheets, WhatsApp notices, and manual paper scorecards with a single vertically integrated PostgreSQL source of truth built specifically for **IIIT Tiruchirappalli**.
 
----
+Every module connects end-to-end without manual re-entry:
 
-## 1. Tech Stack & Core Architecture
+```mermaid
+flowchart LR
+    A["🏅 Club Induction<br/>(Batch Trials & Approval)"] --> B["💰 Prothymos Auction<br/>or Captain Submission"]
+    B --> C["📋 Verified Team<br/>Rosters & Tracks"]
+    C --> D["⚡ Event-Sourced<br/>9-Sport Live Scorer"]
+    D --> E["📊 Auto Standings<br/>(NRR / GD / Sets)"]
+    D --> F["👤 Player Profiles<br/>& Career Stats"]
+    E --> G["🏛️ Permanent IIITT<br/>Sports Archive"]
+    F --> G
 
-| Layer | Technologies & Implementation Details |
-| --- | --- |
-| **Frontend** | React 18, TypeScript, Vite 6, React Router v7, Tailwind CSS 3, Lucide Icons, `qrcode.react`, `chess.js`, PWA `manifest.webmanifest`, route-level & feature-level `ErrorBoundary` isolation |
-| **Backend** | Node.js, Express 4, TypeScript (`tsx` in dev, `esbuild` bundle in production), Zod 4 request validation, Multer (memory storage, 2 MB upload cap), Helmet, Compression, Cookie-Parser, strict CORS |
-| **Database & Concurrency** | PostgreSQL + Drizzle ORM (`drizzle-orm` + `drizzle-kit`), `pg` pool, **43 normalized tables**, composite indexes (`matches`, `teams`, `auction_bids`, `auction_registrations`, `auction_franchises`, `club_memberships`, `role_requests`, `announcements`, `tournaments`), row-level `FOR UPDATE` locks, optimistic `version` checks, and `idempotency_keys` |
-| **Real-Time Transport** | Single shared Server-Sent Events stream (`/api/stream`) with per-user/per-IP connection caps, 25s heartbeats, uncompressed delivery, compact typed delta payloads, jittered auto-reconnect sync, and 30s fallback polling only when disconnected |
-| **Media & Storage** | Configurable local persistent disk (`UPLOAD_DIR` / unified `<UPLOADS_DIR>/players`) with optional S3-compatible object storage (`S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`) and magic-byte MIME validation |
-
----
-
-## 2. Authentication, Onboarding, Security & RBAC
-
-* **Google OAuth2 (`@iiitt.ac.in`) & Session Cookies:** Server-side Google OAuth2 flow protected by a CSRF `state` cookie (`iiitt_oauth_state`), issuing signed `HttpOnly; SameSite=Lax` JWT cookies (`iiitt_session`, `Secure` in production) and automatically linking unclaimed student/alumni player profiles upon login.
-* **Frictionless Student Onboarding Modal:** Fixed to `IIITT`, asking **zero sports questions** on signup—only Name, Roll Number, Batch/Year (`1ST`–`4TH`, `MTECH`), Branch (`CSE`, `ECE`, `ME`, `CE`, `AIDS`, `OTHER`), Semester (`1–8` B.Tech / `1–4` M.Tech), Gender Track (`BOYS` / `GIRLS`), and optional Hostel, while generating a unique Student QR ID (`qrCodeToken`).
-* **Demo Persona Switcher & Local Testing Controls:** Environment-gated (`ENABLE_DEMO_SWITCHER=true`) one-click role switcher in the navbar and mobile drawer for local demos across all roles (including Public Guest), automatically disabled and blocked in production.
-* **Fail-Fast Production Hardening:** Startup validators (`validateProductionSessionSecret`, `validateProductionDemoConfig`, `validateProductionDeployConfig`) enforce strong `SESSION_SECRET`, block demo switchers and direct test logins in production, validate `CORS_ORIGIN` and `GOOGLE_REDIRECT_URI`, and block accidental production database resets (`assertSafeDatabaseReset` unless `ALLOW_PROD_RESET=true`).
-* **Granular Scoped Role-Based Access Control (RBAC):**
-* **Global Sports Authority:** `FACULTY_ADVISOR` and `SPORTS_SECRETARY` (`hasGlobalSportsAuthority`).
-* **Club Leadership:** Sport-scoped `CLUB_SECRETARY` and sport + batch-scoped `CLUB_COORDINATOR` (`1ST`, `2ND`, `3RD`, `4TH`, `MTECH`, `ALL`; multiple coordinators allowed per batch).
-* **Event-Scoped Officials:** Match-assigned `MATCH_SCORER` (re-verified inside PostgreSQL transactions after `.for("update")`), auction-scoped `AUCTION_OPERATOR`, and tournament-scoped `CAPTAIN` (auto-granted/revoked with team approval).
-* **General Users & Isolation:** `CLUB_MEMBER`, `STUDENT`, and read-only `PUBLIC_GUEST`; non-student accounts (`FACULTY_ADVISOR`, `EQUIPMENT_STAFF`, `SUPER_ADMIN`) are excluded from student rosters, student role pickers, and auction pools (`assertStudentCandidate`, `getExcludedNonStudentIds`).
-
-
-* **Privacy, Sanitization & Auditability:** Decouples `Users` from `PlayerProfiles` (preserving alumni records without login accounts), scrubs private fields (`trialNotes`, `evaluationScore`, `userId`, `rollNumber`) from public endpoints, and records administrative overrides in `audit_logs`.
-
-
+    style A fill:#161618,stroke:#D97706,color:#F5F2EB
+    style B fill:#161618,stroke:#DC2626,color:#F5F2EB
+    style C fill:#161618,stroke:#D97706,color:#F5F2EB
+    style D fill:#1B1314,stroke:#DC2626,color:#F5F2EB
+    style E fill:#161618,stroke:#10B981,color:#F5F2EB
+    style F fill:#161618,stroke:#10B981,color:#F5F2EB
+    style G fill:#161618,stroke:#F59E0B,color:#F5F2EB
+```
 
 ---
 
-## 3. Navigation, Dual Theme System & Real-Time UI
+## 🎨 Visual Showcase & Dual Theme System
 
-* **Dual Theme System (`dark` & `light`):** Persistent `iiitt-theme` switcher (`ThemeMenu`) offering **Dark** (high-contrast obsidian/crimson/gold editorial aesthetic) and **Light** (clean Notion-inspired daylight theme with tuned contrast on badges, banners, and popovers), while locking `/live-auction/projector` strictly to `data-theme="dark"`.
-* **Theme-Aware Imagery (`themeImages.ts`):** Dynamically serves theme-matched campus hero banners (`/images/college.webp` in Dark vs. `/images/college-l.jpeg` in Light) and club cards (`/images/clubs/<slug>.webp` vs. `/images/clubs/<slug>-l.webp`) with automatic fallbacks.
-* **Conditional Urgent Top Alert Banner (`UrgentBannerEditor.tsx`):** Strictly capped at **$\le 5$ words** on both client and server (e.g., `PROTHYMOS AUCTION LIVE NOW`), editable by global sports admins and hidden completely when cleared.
-* **Adaptive Desktop Header & Mobile PWA Bottom Bar (`Layout.tsx`):**
-* **Desktop:** `Home`, `Overview`, `Archive` (year dropdown), `Current Tournament`, conditional `Auction` and `Live Auction` tabs (controlled by persisted Sports Secretary switches in `site_settings`), dynamic `Live` (pulsing crimson indicator only when matches are live) vs. `Upcoming`, role-gated `Match Scorer`, `Clubs`, and `Governance` (`/roles`).
-* **Mobile (`< 1024px`):** Collapsible navigation drawer plus a fixed 5-tab bottom bar (`Home`, `Clubs`, `Live`/`Matches`, `Archive`, `Profile`/`Sign In`).
+The platform ships with a persistent **Dual Theme System** (`dark` editorial aesthetic + `light` Notion-inspired daylight mode persisted via `iiitt-theme`), complete with theme-aware hero photography and `-l` suffixed club artwork. The 16:9 auditorium broadcast route (`/live-auction/projector`) stays strictly locked to high-contrast `dark` mode.
 
+### Campus Hero — Dark vs. Light Mode
 
-* **Live Notification Bell & Toasts:** Unread badge synced over SSE, clickable notification drawer with mark-as-read / mark-all-read, and deduplicated global toast alerts.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="client/public/images/college.webp" alt="Dark Mode Campus Hero" width="100%" /><br />
+      <b>Dark Mode (<code>data-theme="dark"</code>)</b><br />
+      <sub>Obsidian / Crimson / Gold • Oswald + Inter + JetBrains Mono</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="client/public/images/college-l.jpeg" alt="Light Mode Campus Hero" width="100%" /><br />
+      <b>Light Mode (<code>data-theme="light"</code>)</b><br />
+      <sub>Clean Daylight Canvas • High-Contrast Badges, Banners & Popovers</sub>
+    </td>
+  </tr>
+</table>
 
+### All 9 Official IIITT Sports Clubs
 
+<table>
+  <tr>
+    <th colspan="5">Outdoor &amp; Team Sports (5 Clubs)</th>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/cricket.webp" alt="Cricket Club" width="100" /><br />
+      <b>Cricket</b><br /><sub><code>/clubs/cricket</code></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/football.webp" alt="Football Club" width="100" /><br />
+      <b>Football</b><br /><sub><code>/clubs/football</code></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/volleyball.webp" alt="Volleyball Club" width="100" /><br />
+      <b>Volleyball</b><br /><sub><code>/clubs/volleyball</code></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/kabaddi.webp" alt="Kabaddi Club" width="100" /><br />
+      <b>Kabaddi</b><br /><sub><code>/clubs/kabaddi</code></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="client/public/images/clubs/kho_kho.webp" alt="Kho Kho Club" width="100" /><br />
+      <b>Kho Kho</b><br /><sub><code>/clubs/kho_kho</code></sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th colspan="4">Indoor Games (4 Clubs)</th>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <img src="client/public/images/clubs/badminton.webp" alt="Badminton Club" width="100" /><br />
+      <b>Badminton</b><br /><sub><code>/clubs/badminton</code></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="client/public/images/clubs/table_tennis.webp" alt="Table Tennis Club" width="100" /><br />
+      <b>Table Tennis</b><br /><sub><code>/clubs/table_tennis</code></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="client/public/images/clubs/carrom.webp" alt="Carrom Club" width="100" /><br />
+      <b>Carrom</b><br /><sub><code>/clubs/carrom</code></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="client/public/images/clubs/chess.webp" alt="Chess Club" width="100" /><br />
+      <b>Chess</b><br /><sub><code>/clubs/chess</code></sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>📸 Light-Mode Club Artwork Variants (<code>*-l.webp</code>)</b></summary>
+<br />
+<table>
+  <tr>
+    <td align="center"><img src="client/public/images/clubs/cricket-l.webp" alt="Cricket Light" width="72" /><br /><sub>Cricket</sub></td>
+    <td align="center"><img src="client/public/images/clubs/football-l.webp" alt="Football Light" width="72" /><br /><sub>Football</sub></td>
+    <td align="center"><img src="client/public/images/clubs/volleyball-l.webp" alt="Volleyball Light" width="72" /><br /><sub>Volleyball</sub></td>
+    <td align="center"><img src="client/public/images/clubs/kabaddi-l.webp" alt="Kabaddi Light" width="72" /><br /><sub>Kabaddi</sub></td>
+    <td align="center"><img src="client/public/images/clubs/kho_kho-l.webp" alt="Kho Kho Light" width="72" /><br /><sub>Kho Kho</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="client/public/images/clubs/badminton-l.webp" alt="Badminton Light" width="72" /><br /><sub>Badminton</sub></td>
+    <td align="center"><img src="client/public/images/clubs/table_tennis-l.webp" alt="Table Tennis Light" width="72" /><br /><sub>Table Tennis</sub></td>
+    <td align="center"><img src="client/public/images/clubs/carrom-l.webp" alt="Carrom Light" width="72" /><br /><sub>Carrom</sub></td>
+    <td align="center"><img src="client/public/images/clubs/chess-l.webp" alt="Chess Light" width="72" /><br /><sub>Chess</sub></td>
+    <td align="center"><sub>Auto-swaps via<br /><code>themeImages.ts</code></sub></td>
+  </tr>
+</table>
+</details>
+
+### Application Screens (Optional Screenshot Gallery)
+
+> Drop your app screenshots into `docs/screenshots/` using the filenames below to light up this live gallery on GitHub.
+
+| Landing Page & Notices | Live Match Scorer (`/scorer`) |
+| :---: | :---: |
+| ![Home Screenshot](docs/screenshots/home.png) | ![Scorer Screenshot](docs/screenshots/scorer.png) |
+| **Prothymos Live Auction (`/live-auction`)** | **16:9 Auditorium Projector (`/live-auction/projector`)** |
+| ![Live Auction Screenshot](docs/screenshots/live-auction.png) | ![Projector Screenshot](docs/screenshots/projector.png) |
+| **Dedicated Club Portal (`/clubs/:slug`)** | **Sports Archive Drill-Down (`/archive`)** |
+| ![Club Page Screenshot](docs/screenshots/club-page.png) | ![Archive Screenshot](docs/screenshots/archive.png) |
 
 ---
 
-## 4. Sports Clubs & Batch-Wise Inductions (`/clubs`, `/clubs/:slug`)
+## 🏗️ System Architecture & Real-Time SSE Sync
 
-* **9 Official Campus Clubs:** Organized into **Outdoor & Team Sports** (`Cricket`, `Football`, `Volleyball`, `Kabaddi`, `Kho Kho`) and **Indoor Games** (`Badminton`, `Table Tennis`, `Carrom`, `Chess`).
-* **Approval-Gated Induction State Machine:** Enforces `APPLIED -> TRIAL_ATTENDED -> INDUCTED | REJECTED` (plus `APPLIED -> REJECTED` and re-apply `REJECTED -> APPLIED`). Batch-scoped `CLUB_COORDINATOR`s log trial evaluations for their batch, while `CLUB_SECRETARY` / `SPORTS_SECRETARY` issue final induction decisions.
-* **Club Member Pipeline:** Inducted members receive a verified Club Member badge on their profile and are automatically tagged as `CLUB` class in that sport's Prothymos auction.
-* **Upcoming Club Activities & External Squads:** Authorized club leaders schedule `Practice`, `Induction`, `Meeting`, or custom `Other` activities scoped by target batch, gender category, date/time, and venue—automatically notifying relevant club members (and induction applicants) and validating selected squads on both creation and updates (`resolveClubActivitySquad`).
+A single Express 4 + Vite 6 Node.js service powers the REST API, the shared Server-Sent Events (SSE) real-time hub, and the compiled React SPA—designed for campus-wide spikes on a single Neon PostgreSQL database.
 
+```mermaid
+flowchart TB
+    subgraph Clients["Connected Campus Devices"]
+        PUB["👀 Public Spectators<br/>(Read-Only Live Scores & Archive)"]
+        STU["🎓 Students & Captains<br/>(Clubs, Registrations, War-Room)"]
+        OPS["🎛️ Match Scorers &<br/>Auction Operators"]
+        PROJ["📽️ 16:9 Auditorium<br/>Projector (Dark Locked)"]
+    end
 
+    subgraph Edge["Express 4 Server (server/index.ts)"]
+        STATIC["Static Assets<br/>(Before Auth Middleware)"]
+        SEC["Helmet • CORS • Rate Limiter<br/>(uid-keyed for Campus NAT)"]
+        AUTH["JWT Cookie Auth &<br/>Scoped RBAC Guards"]
+        ROUTES["Modular REST Routes<br/>auth • clubs • tournaments<br/>matches • auction • archive • roles"]
+        SSE["Single Shared SSE Broker<br/>(/api/stream • 25s Heartbeat<br/>Per-User / Per-IP Caps)"]
+    end
+
+    subgraph Shared["Shared Pure Logic (shared/)"]
+        RED["9-Sport Deterministic Reducers<br/>+ Scorecard & Standings Engine"]
+        VAL["Zod Validators &<br/>Banner / Quota Rules"]
+    end
+
+    subgraph Data["Persistence & Media"]
+        PG[("PostgreSQL (Neon / Local)<br/>43 Tables • Drizzle ORM<br/>FOR UPDATE • version • idempotency_keys")]
+        STORE["Media Storage<br/>Local UPLOAD_DIR/players<br/>or S3 / R2 / Supabase"]
+    end
+
+    Clients -->|HTTPS REST| SEC
+    Clients -->|Static WebP / JS| STATIC
+    Clients <-->|Persistent SSE Stream| SSE
+
+    SEC --> AUTH --> ROUTES
+    ROUTES --> RED
+    ROUTES --> VAL
+    ROUTES <-->|ACID Transactions| PG
+    ROUTES -->|Magic-Byte Verified Uploads| STORE
+    ROUTES -->|Compact Delta Broadcast| SSE
+```
 
 ---
 
-## 5. Tournaments, Team Submissions & Standings (`/overview`, `/tournaments/current`, `/roles`)
+## 🛡️ Authentication, Security & RBAC Hierarchy
 
-* **Semester Tournament Management:** Built around IIITT's two flagship tournaments per year with configurable formats (Knockout, League, Round Robin, Group + Knockout, Best-of Series), `AUCTION` vs. `CAPTAIN_SUBMISSION` roster modes, and `COMBINED` vs. `SEPARATE_BOYS_GIRLS` gender split tracks.
-* **Captain Team-List Submission (Non-Auction Tournaments):** Any eligible student can form a team and submit real linked student accounts through `DRAFT -> SUBMITTED -> CHANGES_REQUESTED | APPROVED | REJECTED -> LOCKED`, automatically granting/revoking tournament-scoped `CAPTAIN` status upon Sports Secretary approval.
-* **Match Lifecycle & Automated Points Tables:** Supports scheduling, editing, and deleting fixtures, match-specific squad/lineup adjustments without mutating tournament rosters, `UPCOMING -> LIVE -> COMPLETED` transitions, automatic standings recalculation (`recomputeStandingsForTournamentSport` computing Points, NRR, Goal Difference, and Sets Won/Lost), MOTM / Man of the Tournament (MOTT) tracking, and official Sports Secretary score verification.
-* **Governance & Role Requests (`/roles`):** Central portal for role management, role requests, and student-only searchable user directories.
+- **Google OAuth2 (`@iiitt.ac.in`):** Server-side OAuth flow protected by CSRF state cookie (`iiitt_oauth_state`), issuing signed `HttpOnly; SameSite=Lax` JWT cookies (`iiitt_session`, `Secure` in production) and auto-linking unclaimed student/alumni `player_profiles`.
+- **Frictionless Student Onboarding:** Fixed to `IIITT` with zero sports questions on signup—collects Name, Roll Number, Batch (`1ST`–`4TH`, `MTECH`), Branch (`CSE`, `ECE`, `ME`, `CE`, `AIDS`, `OTHER`), Semester, Gender Track (`BOYS` / `GIRLS`), and optional Hostel, while generating a unique Student QR ID (`qrCodeToken`).
+- **Campus-NAT-Aware Rate Limiting & Upload Security:** Authenticated requests are rate-limited by `uid:<id>` so students sharing campus Wi-Fi NAT aren't blocked together; all uploads undergo magic-byte MIME verification (`JPEG`, `PNG`, `WebP`, `GIF`, `PDF`) to block spoofed SVG/HTML payloads.
+- **Fail-Fast Production Boot Checks:** Startup guards (`validateProductionSessionSecret`, `validateProductionDemoConfig`, `validateProductionDeployConfig`, and `assertSafeDatabaseReset`) prevent weak secrets, block demo/test logins in production, validate `CORS_ORIGIN` & `GOOGLE_REDIRECT_URI`, and block accidental production database wipes unless `ALLOW_PROD_RESET=true`.
+- **Non-Student Isolation:** `FACULTY_ADVISOR`, `EQUIPMENT_STAFF`, and `SUPER_ADMIN` accounts are strictly excluded from student rosters, role pickers, and auction player pools.
 
+```mermaid
+graph TD
+    FA["🎓 FACULTY_ADVISOR<br/>(Global Oversight & Authority)"]
+    SS["🏆 SPORTS_SECRETARY<br/>(Global Sports Authority)"]
 
+    CS["🛡️ CLUB_SECRETARY<br/>(Sport-Scoped Club Lead)"]
+    CC["📋 CLUB_COORDINATOR<br/>(Sport + Batch Scoped:<br/>1ST / 2ND / 3RD / 4TH / MTECH / ALL)"]
+    CM["⭐ CLUB_MEMBER<br/>(Inducted Athlete • Auto CLUB Class)"]
+
+    AO["🎛️ AUCTION_OPERATOR<br/>(Auction-Scoped Stage Controller)"]
+    MS["⏱️ MATCH_SCORER<br/>(Match-Scoped Live Scorer)"]
+    CAP["👑 CAPTAIN<br/>(Tournament/Franchise Scoped)"]
+
+    STU["👤 STUDENT<br/>(@iiitt.ac.in Verified)"]
+    PUB["🌐 PUBLIC_GUEST<br/>(Read-Only Scores, Clubs & Archive)"]
+
+    FA --> SS
+    SS --> CS
+    SS --> AO
+    SS --> MS
+    SS --> CAP
+    CS --> CC
+    CS --> CM
+    CC -.->|Logs Trial Evaluations| CM
+    STU -.->|Applies for Induction| CM
+    STU -.->|Registers / Submits Team| CAP
+    PUB -.->|No Login Required| MS
+```
 
 ---
 
-## 6. Event-Sourced 9-Sport Live Scoring Engine (`/scorer`) & Match Center (`/matches/:id`)
+## ✨ Complete Feature Breakdown
 
-Every match uses an **immutable event-sourced log (`match_events`)** folded through pure deterministic sport reducers (`shared/scoring/reducers/*`), featuring tombstone **Undo**, `LIVE`-only inline **Event Edit** with full replay from event 0, local offline action queuing, per-action `X-Idempotency-Key`, optimistic `version` concurrency control, timestamp-anchored clocks with `serverNowMs` drift compensation, and strict read-only lockouts for unauthorized viewers.
+### 1. Navigation, Urgent Alerts & Adaptive PWA Shell
+- **Conditional Urgent Top Alert Banner:** Strictly capped at **$\le 5$ words** on both frontend and backend (e.g., `CRICKET SEMIS LIVE NOW`), editable via `UrgentBannerEditor` by global sports admins and hidden completely when cleared.
+- **Dynamic Nav Visibility:**
+  - Shows pulsing crimson **`LIVE`** only when matches are live; automatically swaps to **`UPCOMING`** otherwise.
+  - **`AUCTION`** and **`LIVE AUCTION`** tabs toggle dynamically via persisted `site_settings`.
+  - **`MATCH SCORER`** appears only for assigned `MATCH_SCORER`s and global sports authorities.
+- **Mobile PWA Experience:** Includes `manifest.webmanifest`, collapsible mobile drawer, and a fixed 5-tab bottom navigation bar (`Home`, `Clubs`, `Live`/`Matches`, `Archive`, `Profile`/`Sign In`) on screens `< 1024px`.
+- **Real-Time Notifications & Toasts:** Unread notification counter synced over SSE with mark-read / mark-all-read and deduplicated toast feedback.
 
-### Sport-Specific Scoring Capabilities
+---
 
-| Sport | Built-In Rules, Controls & Live Analytics |
-| --- | --- |
-| **Cricket** | Ball-by-ball deliveries, extras (wides, no-balls, byes, leg-byes), automatic strike rotation, free hits, wickets, full Batting/Bowling tables (`R`, `B`, `4s`, `6s`, `SR`, `O`, `M`, `R`, `W`, `ECON`, Did Not Bat, Extras), Top 3 Batters/Bowlers, and NRR |
-| **Football** | Live match clock & period controls, goals/assists, yellow & red cards, substitutions, penalty shootouts, Goal Difference, and player box scores (`Mins`, `G`, `A`, `YC`, `RC`, Sub In/Out) |
-| **Volleyball** | Bo3/Bo5 toggle, Swap Sides, deciding-set 8-point switch prompt, Set/Match Point alerts, Confirm End Set, 1-tap scoring + non-blocking last-point tags (`Kill`, `Ace`, `Block`, `Opp Error`) & active-6 player scorer chips, timeouts (`0/2`, 30s timer), substitutions (`0/6`), free Libero swaps, collapsible 6-position court rotation grid (Zones 1–6) + Starting 6/Libero editor, Penalty Shootout (with Sudden Death), and sanctions (Yellow, Red +1 & Serve, Expulsion, Disqualification, Replay/Let) |
-| **Kabaddi** | Match clock (`+5s`/`-5s`) & phases (`1H`, `HT`, `2H`, `TB`, `GR`, `FT`), live 30s Raid Clock with 5s warning pulse, toss & court swap, On-Mat counter (`7/7`), Do-or-Die raid counter, FIFO revival bench queue, auto Bonus Active & Super Tackle Active badges, Atomic Raid Builder (Empty, Tackled/Super Tackle, defender touch chips, Bonus, Raider Tackled Too, Technical points, auto All-Out +2 Lona), timeouts (`0/2` per half), dead-ball gated subs (`0/5`), and Green/Yellow/Red cards |
-| **Kho Kho** | Innings & Turns (`T1`–`T4`), `9:00`/`7:00` turn toggle, toss/first chase, countdown turn clock with auto-hooter lock at `00:00` + rest countdown, Active Batch of 3 tap-to-dismiss cards + Next 3 queue, dismissal methods (`Touch`, `Dive`, `Pole Dive`, `Out of Field`, `Late Entry`, `Self Out`), defender survival times, collapsible Active 9 Chasers grid (8 Sitting + 1 Attacker), chaser foul log, Yellow/Red cards, and substitutions |
+### 2. Sports Clubs & Batch-Wise Inductions (`/clubs`, `/clubs/:slug`)
+- **9 Dedicated Club Portals:** Organized cleanly into **Outdoor & Team Sports (5)** and **Indoor Games (4)**.
+- **Upcoming Club Activities:** Club Secretaries and Coordinators schedule `Practice`, `Induction`, `Meeting`, or custom `Other` sessions scoped by batch, gender category, date/time, and venue—automatically notifying relevant club members (and applicants for `Induction`) and validating external squads via `resolveClubActivitySquad`.
+- **Public Privacy Sanitization:** Unauthenticated/public club responses scrub `trialNotes`, `evaluationScore`, `userId`, and `rollNumber`.
+- **Approval-Gated Induction State Machine:**
+
+```mermaid
+stateDiagram-v2
+    [*] --> APPLIED : Student applies to club
+    APPLIED --> TRIAL_ATTENDED : Batch Coordinator logs trial evaluation
+    APPLIED --> REJECTED : Club / Sports Secretary rejects
+    TRIAL_ATTENDED --> INDUCTED : Club / Sports Secretary approves
+    TRIAL_ATTENDED --> REJECTED : Club / Sports Secretary rejects
+    REJECTED --> APPLIED : Student re-applies in next cycle
+    INDUCTED --> [*] : Verified Club Badge + Auto CLUB Auction Class
+```
+
+---
+
+### 3. Tournaments, Team Submissions & Automated Standings (`/overview`, `/tournaments/current`)
+- **Semester Tournament Engine:** Supports IIITT's two flagship tournaments per academic year with configurable formats (`KNOCKOUT`, `LEAGUE`, `ROUND_ROBIN`, `GROUP_KNOCKOUT`), roster modes (`AUCTION` vs. `CAPTAIN_SUBMISSION`), and gender split modes (`COMBINED` vs. `SEPARATE_BOYS_GIRLS`).
+- **Captain Team-List Workflow (Non-Auction Tournaments):** Students assemble real linked rosters through `DRAFT -> SUBMITTED -> CHANGES_REQUESTED | APPROVED | REJECTED -> LOCKED`, automatically granting/revoking tournament-scoped `CAPTAIN` roles on approval.
+- **Automated Standings & Awards:** Completing a match (`LIVE -> COMPLETED`) automatically triggers `recomputeStandingsForTournamentSport` (calculating Points, NRR, Goal Difference, and Sets Won/Lost), alongside Man of the Match (MOTM), Man of the Tournament (MOTT), and official Sports Secretary score verification.
+
+---
+
+### 4. Event-Sourced 9-Sport Live Scoring Engine (`/scorer` & `/matches/:id`)
+
+Every scoring tap writes an immutable row to `match_events` guarded by `X-Idempotency-Key`, optimistic `version` checks, and an inside-transaction `canScoreMatch` re-check after PostgreSQL `.for("update")` locking. Pure deterministic reducers (`shared/scoring/reducers/*`) fold the event stream from event `0` into live scores, scorecards, and standings.
+
+```mermaid
+flowchart LR
+    TAP["📱 Scorer Action<br/>(Online or Offline Queue)"] -->|X-Idempotency-Key +<br/>expectedVersion| TX["🔒 PostgreSQL Transaction<br/>SELECT match FOR UPDATE<br/>Re-verify canScoreMatch()"]
+    TX -->|Append / Void / Edit| LOG[("📜 match_events<br/>Immutable Event Log")]
+    LOG --> FOLD["⚙️ Pure Sport Reducer<br/>(Replay from Seq 0)"]
+    FOLD --> SNAP["Update Match Snapshot<br/>& Auto Standings (on FT)"]
+    SNAP --> SSE["📡 SSE Delta Broadcast<br/>MATCH_EVENT / MATCH_CLOCK"]
+    SSE --> UI["🖥️ Live Match Center<br/>(Summary • Scorecard • Commentary)"]
+```
+
+| Sport | Dedicated Scoring Controls & Automated Rules |
+| :--- | :--- |
+| **Cricket** | Ball-by-ball deliveries, extras (wides, no-balls, byes, leg-byes), strike rotation, free hits, wickets, full Batting/Bowling scorecards (`R`, `B`, `4s`, `6s`, `SR`, `O`, `M`, `R`, `W`, `ECON`, Did Not Bat, Extras), Top 3 leaders, and NRR |
+| **Football** | Timestamp-anchored clock & periods, goals, assists, Yellow/Red cards, substitutions, penalty shootouts, Goal Difference, and player box scores (`Mins`, `G`, `A`, `YC`, `RC`, Sub In/Out) |
+| **Volleyball** | Bo3/Bo5, Swap Sides, deciding-set 8-pt switch prompt, Set/Match Point banners, Confirm End Set, 1-tap scoring + non-blocking last-point tags (`Kill`, `Ace`, `Block`, `Opp Error`) & active-6 scorer chips, timeouts (`0/2`, 30s timer), subs (`0/6`), free Libero swaps, collapsible 6-Zone court rotation grid + Starting 6 editor, Penalty Shootout (Sudden Death), and sanctions (Yellow, Red +1 & Serve, Expulsion, DQ, Replay/Let) |
+| **Kabaddi** | Match clock (`+5s`/`-5s`) & phases (`1H`, `HT`, `2H`, `TB`, `GR`, `FT`), live 30s Raid Timer with 5s warning pulse, toss & court swap, `7/7` On-Mat counter, Do-or-Die tracker, FIFO revival bench queue, auto Bonus & Super Tackle badges, Atomic Raid Builder (Empty, Tackled/Super Tackle, defender touch chips, Bonus, Raider Tackled Too, Technical points, auto All-Out +2 Lona), timeouts (`0/2`/half), dead-ball gated subs (`0/5`), and Green/Yellow/Red cards |
+| **Kho Kho** | Innings & Turns (`T1`–`T4`), `9:00`/`7:00` toggle, toss/first chase, countdown turn clock with auto-hooter lock at `00:00` + rest timer, Active Batch of 3 tap-to-dismiss cards + Next 3 queue, dismissal methods (`Touch`, `Dive`, `Pole Dive`, `Out of Field`, `Late Entry`, `Self Out`), defender survival times, collapsible Active 9 Chasers grid (8 Sitting + 1 Attacker), chaser fouls, Yellow/Red cards, and subs |
 | **Badminton** | Singles/Doubles, Bo3/1-Game KO, 21pt/15pt toggle, Swap Sides, 60s mid-game interval (at 11 pts) & 120s break timer, interactive Mini-Court diagram (Right/Even vs. Left/Odd service boxes), Game/Match Point alerts, Confirm End Game, Let/Replay, Shuttle Change counter, Yellow/Red/Black cards, and two-tap Retired/Walkover |
-| **Table Tennis** | Singles/Doubles, Bo5/Bo7 toggle, Swap Ends, deciding-game 5-point end swap alert, automatic 2-point serve alternation switching to 1-point at Deuce, Doubles server/receiver pairing tracker, 60s timeout (`0/1`) & game break timer, Let/Replay, last-point tags (`Service Fault`, `Edge`, `Double Bounce`), Yellow / Y+R 1st (+1) / Y+R 2nd (+2) / Red cards, and Expedite System return counter (`0/13`) |
-| **Carrom** | Pure reducer handling piece pockets, Queen cover, fouls/penalties, and board scoring |
-| **Chess** | Multi-board team fixture (`B1`–`B4+`) with auto team score aggregation, per-board `Live Board` vs. `Result-Only` toggle, `chess.js`-validated interactive tap-to-move board with legal move highlights & 4-piece pawn promotion popup (`Q`/`R`/`B`/`N`), auto-detection of Check/Checkmate/Stalemate/Threefold/50-Move/Insufficient Material, Undo Move, Flip Board, manual FEN Sync/Edit modal, scrollable algebraic move strip, time control presets + arbiter `+2m` bonus + Flag Fall modal, `0/2` Illegal Move infraction tracker (auto bonus time & 2nd-move forfeit), always-visible Hybrid Final Result panel, Knockout tie-break + Armageddon Board spawner, and Spotlight/Multi-Board Spectator & Projector view |
+| **Table Tennis** | Singles/Doubles, Bo5/Bo7, Swap Ends, deciding-game 5-pt swap alert, automatic 2-pt serve alternation switching to 1-pt at Deuce, Doubles server/receiver tracker, 60s timeout (`0/1`) & break timer, Let/Replay, last-point tags (`Service Fault`, `Edge`, `Double Bounce`), Yellow / Y+R 1st (+1) / Y+R 2nd (+2) / Red cards, and Expedite System return counter (`0/13`) |
+| **Carrom** | Pure deterministic reducer for piece pockets, Queen cover, fouls/penalties, and board scoring |
+| **Chess** | Multi-board team fixture (`B1`–`B4+`), per-board `Live Board` vs. `Result-Only` toggle, `chess.js`-validated tap-to-move board with legal highlights & 4-piece promotion modal (`Q`/`R`/`B`/`N`), auto-detection of Check/Checkmate/Stalemate/Threefold/50-Move/Insufficient Material, Undo Move, Flip Board, manual FEN Sync/Edit, algebraic move strip, time control presets + arbiter `+2m` bonus + Flag Fall modal, `0/2` Illegal Move tracker (auto bonus & 2nd-move forfeit), Hybrid Final Result panel, Knockout tie-break + Armageddon Board spawner, and Spotlight/Multi-Board Spectator & Projector view |
 
-### Unified Match Center (`/matches`, `/matches/:id`)
-
-* **3-Tab Broadcast Breakdown (`MatchCenterView.tsx`):** `SUMMARY` (headline scores, Player of the Match highlight, top performers, toss/venue metadata), `SCORECARD` (sport-specific full tables + linked Team Squads), and `COMMENTARY` (ball-by-ball / point-by-point timeline with a raw JSON event inspector modal).
-
-
+- **Unified Match Center (`/matches/:id`):** 3-tab broadcast experience (`SUMMARY`, `SCORECARD`, `COMMENTARY`) with Player of the Match highlight, linked Team Squads, and a raw JSON event inspector modal.
 
 ---
 
-## 7. Prothymos Multi-Sport IPL-Style Auction & 16:9 Projector (`/auction`, `/live-auction`, `/live-auction/projector`)
+### 5. Prothymos Multi-Sport Auction & 16:9 Projector (`/auction`, `/live-auction`, `/live-auction/projector`)
 
-* **Guided Auction Hub (`/auction`):**
-* 4-step lifecycle (`REGISTRATION_OPEN -> FROZEN -> LIVE -> COMPLETED/PUBLISHED`) with a collapsible Sports Secretary Control Center (`CONFIG`, `FRANCHISES`, `ROUNDS`, `POOL`, `OPERATORS`).
-* **Zero Hardcoding & Per-Sport Isolation:** Configurable `CLUB` vs. `NON_CLUB` base prices, per-sport price overrides, bid increment slabs, gender-split `BOYS`/`GIRLS` tracks (`SEPARATE_BOYS_GIRLS`), separate per-sport purses/squads, custom rounds (`MAIN`, `ACCELERATED`, `UNSOLD`, `RTM`), and event-scoped `AUCTION_OPERATOR` assignment/revocation.
-* **Self-Service Player & Team Registration:** Students enroll per sport with multiple playing positions, experience, achievements, and portrait photo upload (auto-classified `CLUB` vs. `NON_CLUB` from club memberships); Sports Secretaries can also directly add or inline-edit pool players. Captains can submit auction team registrations (`PENDING_APPROVAL -> APPROVED | CHANGES_REQUESTED | REJECTED`) which propagate `track` cleanly to franchises on approval.
-* **Captain Watchlist:** Franchise captains save priority notes and max target bids on players ahead of the live auction.
+- **Guided 4-Step Lifecycle:** `REGISTRATION_OPEN -> FROZEN -> LIVE -> COMPLETED / PUBLISHED`, with a collapsible Sports Secretary Control Center (`CONFIG`, `FRANCHISES`, `ROUNDS`, `POOL`, `OPERATORS`).
+- **Multi-Sport & Gender-Split Isolation:** Independent purses, squads, rounds, per-sport `CLUB`/`NON_CLUB` base price overrides, and `BOYS`/`GIRLS` tracks (`SEPARATE_BOYS_GIRLS`) propagated across team registrations, franchises, and published tournament teams.
+- **Pre-Stage Session Launcher & Cryptographic Shuffle:** Operators launch sessions by choosing Sport & Gender Track via modal (switching tracks returns any staged player cleanly to `ELIGIBLE`) and shuffle remaining unsold players via `POST /api/auction/shuffle` using `crypto.randomInt`.
+- **Server-Enforced Purse & Quota Guardrails:**
+  $$\text{Max Allowed Bid} = \text{Remaining Purse} - \text{Required Reserve (Min Squad + CLUB / NON\_CLUB Quotas)}$$
+  Franchises that violate purse or quota reserves are automatically locked from bidding server-side and highlighted on stage.
+- **RTM, Undo & One-Click Roster Publishing:** Supports Right-to-Match eligibility, full sale undo/revert, Captain Watchlists, formula-injection-sanitized **CSV Export**, **Print Sheet**, and one-click **Publish Rosters to Current Tournament**.
 
+```mermaid
+sequenceDiagram
+    actor OP as Auction Operator
+    participant API as Express + PostgreSQL<br/>(FOR UPDATE + version)
+    participant SSE as /api/stream (SSE)
+    participant PROJ as 16:9 Auditorium Projector
+    participant CAP as Captain War-Room
 
-* **Live Stage & Operator Console (`/live-auction`):**
-* **Pre-Stage Session Launcher Modal:** Operators choose the active Sport and Gender Track before pushing players live (switching tracks safely clears any staged player back to `ELIGIBLE`).
-* **Cryptographic Pool Shuffle:** `POST /api/auction/shuffle` randomizes remaining unsold players using `crypto.randomInt`.
-* **Keyboard-First Single-Writer Console:** Hotkeys (`1–8` franchise bids, `J` jump bid, `U`/`Ctrl+Z` undo, `S` SOLD, `X` UNSOLD, `N` next player, `R` RTM, `Space` pause/resume projector).
-* **Server-Enforced Purse & Quota Guardrails:** Computes $\text{Max Allowed Bid} = \text{Remaining Purse} - \text{Required Reserve}$ covering remaining mandatory squad slots and `CLUB`/`NON_CLUB` quotas, locking ineligible franchises automatically.
-* **RTM & Atomic Roster Sync:** Supports Right-to-Match eligibility, full sale undo/revert, and live synchronization of sold players to tournament teams.
+    OP->>API: Launch Session (Sport + Track) & Push Next Player [N]
+    API->>SSE: Broadcast AUCTION_STAGE
+    SSE-->>PROJ: Slide-in Player Card, Portrait & Base Price
+    SSE-->>CAP: Update Active Player & Purse Guardrails
 
+    loop Live Bidding
+        OP->>API: Place Franchise Bid [1-8] or Jump [J]
+        API->>API: Validate Remaining Purse & CLUB/NON_CLUB Reserve
+        API->>SSE: Broadcast AUCTION_BID (Compact Delta)
+        SSE-->>PROJ: Animate Bid Counter + Gold Glow on Leading Team
+        SSE-->>CAP: Live Bid & Updated Max Allowed Bid
+    end
 
-* **16:9 Auditorium Projection Mode (`/live-auction/projector`):** Rendered full-bleed outside `<Layout>` and locked to dark mode—showing player portrait, bio/stats, giant animated bid counter, leading franchise glow, gavel-stamp `SOLD`/`UNSOLD` overlays, and live franchise purse/squad cards.
-* **Final Roster Sheet & Exports (`FinalRosterView.tsx`):** Displays per-sport/per-track squad sheets and unsold players with **Print Sheet**, formula-injection-sanitized **CSV Export**, and one-click **Publish Rosters to Current Tournament**.
+    OP->>API: Trigger SOLD [S] / RTM [R] / UNSOLD [X]
+    API->>API: Deduct Purse, Update Roster & Sync Tournament Team
+    API->>SSE: Broadcast AUCTION_OUTCOME
+    SSE-->>PROJ: Gavel-Stamp SOLD / UNSOLD Overlay
+    SSE-->>CAP: Updated Squad Sheet & Remaining Purse
+```
 
-
-
----
-
-## 8. Permanent Sports Archive & Player Profiles (`/archive`, `/players/:id`)
-
-* **Structured Archive Drill-Down (`Year -> Tournament -> Sport -> Match`):** Searchable by year, tournament, sport, team, or player and filterable by tournament type (`FLAGSHIP`, `PROTHYMOS`, `INTER_HOSTEL`, `OPEN`) and format (`GROUP_KNOCKOUT`, `ROUND_ROBIN`, `KNOCKOUT`, `LEAGUE`).
-* **Archive Sport Page (`/archive/:year/:tournamentId/:sportSlug`):** Displays the **Top Podium** (Champions, 1st Runner-Up, 2nd Runner-Up), **Man of the Tournament (MOTT)** highlight, **Final Points Table**, and a split bottom section with **Matches ordered from Final down to Opening Match** on the left (clickable to full Match Center scorecards) and a **Teams & Squads dropdown** on the right (clickable to Player Profiles).
-* **Legacy Historical Record Entry (`POST /api/archive/legacy`):** Allows Sports Secretaries/Faculty Advisors to enter pre-app historical tournaments with completeness indicators (`VERIFIED`, etc.) and validated `mediaUrl` schemes.
-* **On This Day in IIITT Sports:** Bounded SQL historical moment highlight served via `/api/bootstrap`.
-* **Account-Linked Player Profiles (`/players/:id`):** Permanent sports identity linking club memberships, tournament appearances, match history, awards, and Student QR ID.
-
-
-
----
-
-## 9. Route Map & Future-Ready Database Modules
-
-### Frontend Routes
-
-| Route | Purpose |
-| --- | --- |
-| `/` | Landing page (conditional urgent banner, theme-aware hero, notices, On This Day, 9 Sports Clubs directory) |
-| `/login` | `@iiitt.ac.in` Google OAuth sign-in & dev/staging test account switcher |
-| `/overview` | Upcoming tournaments schedule & campus sports overview |
-| `/clubs`, `/clubs/:slug` | 9-club directory & dedicated club portals (activities, inductions, leadership, roster) |
-| `/tournaments/current` | Active semester tournament hub (live matches, standings, captain submissions, fixture admin) |
-| `/matches`, `/matches/:id` | Live/Upcoming/Completed matches list & 3-tab Match Center scorecard |
-| `/scorer` | Event-sourced 9-sport live scorer (Mobile thumb layout + PC command desk) |
-| `/auction` | Prothymos multi-sport auction hub, registration, config, watchlist & Final Roster view |
-| `/live-auction` | Real-time auction stage, keyboard-first Operator Console & Captain War-Room |
-| `/live-auction/projector` | Full-bleed 16:9 dark auditorium broadcast screen |
-| `/archive`, `/archive/:year`, `/archive/:year/:tournamentId/:sportSlug` | Permanent multi-year IIITT Sports Archive & legacy record entry |
-| `/players/:id` | Public/student Player Profile & career history |
-| `/roles` | Governance, scoped role management & role request workflows |
-
-### Schema-Provisioned for Future Expansion
-
-The 43-table PostgreSQL schema already includes foundational tables for **Campus Facility Slot Bookings**, **QR Sports Equipment Issuing**, and **Community / Pickup Games**, allowing those Phase 3 modules to be added without breaking schema migrations.
+#### Operator Keyboard Shortcuts (`/live-auction`)
+| Key | Action | Key | Action |
+| :---: | :--- | :---: | :--- |
+| `1` – `8` | Place next slab bid for Franchise 1–8 | `S` | Mark active player **SOLD** |
+| `J` | Focus custom Jump Bid input | `X` | Mark active player **UNSOLD** |
+| `U` / `Ctrl+Z` | Undo last bid / revert last action | `R` | Trigger **Right to Match (RTM)** |
+| `N` | Pull next eligible player onto stage | `Space` | Pause / resume 16:9 projector |
 
 ---
 
-## 10. Quick Reference: Scripts & Required Production Env Vars (For Your README Setup Section)
+### 6. Permanent Sports Archive & Player Profiles (`/archive`, `/players/:id`)
+- **Year-to-Match Drill-Down (`/archive/:year/:tournamentId/:sportSlug`):**
+  - **Top Podium:** Champions, 1st Runner-Up, 2nd Runner-Up + **Man of the Tournament (MOTT)** highlight.
+  - **Middle:** Final Points Table (NRR / GD / Sets).
+  - **Bottom Split View:** Matches ordered **Final down to Opening Match** on the left (clickable to full Match Center scorecards) and **Teams & Squads dropdown** on the right (clickable to Player Profiles).
+- **Search, Filters & Legacy Records:** Search across year, tournament, sport, team, or player; filter by tournament type (`FLAGSHIP`, `PROTHYMOS`, `INTER_HOSTEL`, `OPEN`) and format; add pre-app historical records via `POST /api/archive/legacy` with `mediaUrl` scheme validation.
+- **On This Day in IIITT Sports:** Bounded SQL historical moment served on the landing page via `/api/bootstrap`.
+- **Decoupled Player Profiles (`/players/:id`):** Permanent athlete identities preserving alumni records even without login accounts, displaying verified club memberships, tournament appearances, match stats, awards, and Student QR ID.
 
-* **NPM Scripts:** `npm run dev` (dev server), `npm run db:push` (push Drizzle schema), `npm run db:seed` (seed sample data), `npm run typecheck` (`tsc --noEmit`), `npm test` (20/20 test suite), `npm run build` (`vite build` + `esbuild`), `npm start` (production server).
-* **Core `.env` Variables:** `NODE_ENV`, `PORT`, `DATABASE_URL`, `SESSION_SECRET` (32+ chars), `ENABLE_DEMO_SWITCHER` (`false` in prod), `CORS_ORIGIN`, `TRUST_PROXY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and either `UPLOAD_DIR` or S3-compatible credentials (`S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`).
+---
+
+## 🗄️ Database Architecture (43 PostgreSQL Tables)
+
+Managed via Drizzle ORM (`server/db/schema.ts`) with composite indexes, row-level locks, optimistic `version` columns, and `idempotency_keys`.
+
+```mermaid
+erDiagram
+    USERS ||--o| PLAYER_PROFILES : "links account to"
+    USERS ||--o{ USER_ROLES : "holds scoped roles"
+    USERS ||--o{ ROLE_REQUESTS : "submits"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+
+    SPORTS ||--|| SPORTS_CLUBS : "has official club"
+    SPORTS_CLUBS ||--o{ CLUB_MEMBERSHIPS : "inducts via trials"
+    SPORTS_CLUBS ||--o{ CLUB_ACTIVITIES : "schedules"
+    PLAYER_PROFILES ||--o{ CLUB_MEMBERSHIPS : "belongs to"
+
+    TOURNAMENTS ||--o{ TOURNAMENT_SPORTS : "includes"
+    SPORTS ||--o{ TOURNAMENT_SPORTS : "played in"
+    TOURNAMENTS ||--o{ TEAMS : "registers"
+    TEAMS ||--o{ TEAM_ROSTERS : "contains"
+    PLAYER_PROFILES ||--o{ TEAM_ROSTERS : "plays for"
+    TOURNAMENTS ||--o{ STANDINGS : "tracks"
+
+    TOURNAMENTS ||--o{ MATCHES : "schedules"
+    TEAMS ||--o{ MATCHES : "competes as A or B"
+    MATCHES ||--o{ MATCH_EVENTS : "event-sourced log"
+    MATCHES ||--o{ PLAYER_MATCH_STATS : "records stats"
+
+    TOURNAMENTS ||--o| AUCTIONS : "hosts Prothymos"
+    AUCTIONS ||--o{ AUCTION_ROUNDS : "runs"
+    AUCTIONS ||--o{ AUCTION_FRANCHISES : "configures"
+    AUCTIONS ||--o{ AUCTION_TEAM_REGISTRATIONS : "approves into franchises"
+    AUCTIONS ||--o{ AUCTION_REGISTRATIONS : "enrolls player pool"
+    AUCTION_REGISTRATIONS ||--o{ AUCTION_BIDS : "receives bids"
+    AUCTION_FRANCHISES ||--o{ AUCTION_BIDS : "places bids"
+    AUCTION_FRANCHISES ||--o{ CAPTAIN_WATCHLISTS : "shortlists"
+    AUCTIONS ||--o{ RTM_ELIGIBILITY : "tracks RTM"
+```
+
+> **Schema-Ready Phase 3 Extensions:** The 43-table schema also provisions foundational tables for **Campus Facilities & Slot Booking**, **QR Sports Equipment Issuing**, and **Community / Pickup Games**, enabling future expansion with zero breaking schema migrations.
+
+---
+
+## 🗺️ Frontend Route Map
+
+| Route | View & Access |
+| :--- | :--- |
+| `/` | Landing Page (Conditional $\le 5$-word urgent banner, theme-aware hero, notices, *On This Day*, 9 Sports Clubs) |
+| `/login` | `@iiitt.ac.in` Google OAuth2 sign-in & dev/staging account switcher |
+| `/overview` | Academic Sports Calendar, upcoming tournaments & Sports Secretary overview controls |
+| `/clubs` & `/clubs/:slug` | 9-Club Directory & Dedicated Club Portals (upcoming activities, batch inductions, leadership, rosters) |
+| `/tournaments/current` | Active Semester Tournament Hub (live matches, standings, captain team submissions, fixture admin) |
+| `/matches` & `/matches/:id` | Live / Upcoming / Completed fixtures list & 3-tab Match Center (`SUMMARY`, `SCORECARD`, `COMMENTARY`) |
+| `/scorer` | Event-sourced 9-Sport Live Scorer Console (read-only protected for unauthorized viewers) |
+| `/auction` | Prothymos Multi-Sport Auction Hub (registration, 4-step control center, watchlist & Final Roster view) |
+| `/live-auction` | Live Auction Stage, Keyboard-First Operator Console & Captain War-Room |
+| `/live-auction/projector` | Full-bleed 16:9 dark auditorium broadcast screen (rendered outside `<Layout>`) |
+| `/archive`, `/archive/:year`, `/archive/:year/:tournamentId/:sportSlug` | Permanent Multi-Year IIITT Sports Archive & Legacy Historical Record Entry |
+| `/players/:id` | Account-Linked Player Profile, career history & Student QR ID |
+| `/roles` | Campus Sports Governance, Scoped Role Directory & Approval Queue |
+
+---
+
+## 📂 Repository Structure
+
+```text
+.
+├── client/
+│   ├── public/
+│   │   ├── manifest.webmanifest          # PWA manifest
+│   │   └── images/
+│   │       ├── college.webp              # Dark mode IIITT hero banner
+│   │       ├── college-l.jpeg            # Light mode IIITT hero banner
+│   │       └── clubs/                    # 9 sport crests (.webp + -l.webp)
+│   └── src/
+│       ├── App.tsx                       # Router + ErrorBoundary + Projector layout split
+│       ├── index.css                     # Dark & Light theme tokens + broadcast animations
+│       ├── context/AppContext.tsx        # Session, Theme, Shared SSE broker & Toasts
+│       ├── hooks/useAuctionSync.ts       # Compact SSE delta sync + fallback reconnect
+│       ├── lib/                          # api.ts (IST formatting), themeImages.ts
+│       ├── components/                   # Layout, MatchCenterView, FinalRosterView,
+│       │                                 # Sport Scorer Panels (Volleyball, Kabaddi, Kho Kho,
+│       │                                 # Badminton, Table Tennis, Chess + Canvas/Spectator)
+│       └── pages/                        # Home, Overview, Club, Tournament, Matches, Scorer,
+│                                         # Archive, Auction, LiveAuction, PlayerProfile, Roles, Login
+├── server/
+│   ├── index.ts                          # Express app, static-before-auth, health & SIGTERM
+│   ├── db/                               # Drizzle schema.ts (43 tables) + safe seed.ts
+│   ├── lib/                              # security.ts, storage.ts, sse.ts, clubLeadership.ts
+│   ├── middleware/                       # auth.ts (JWT cookies), rbac.ts
+│   └── routes/                           # auth, bootstrap, clubs, tournaments, matches,
+│                                         # auction, archive, players, roles
+├── shared/
+│   ├── validation.ts                     # Shared Zod & <= 5-word banner validators
+│   └── scoring/                          # Pure 9-sport reducers, formatEvent, scorecard, standings
+├── tests/                                # Automated unit & integration test suite (20/20 passing)
+├── render.yaml                           # Render Web Service Blueprint
+└── .env.example                          # Environment variables template
+```
+
+---
+
+## 💻 Local Development Setup
+
+### Prerequisites
+- **Node.js 20+** and **npm**
+- **PostgreSQL 15+** (local instance or free cloud [Neon](https://neon.tech) database)
+
+### 1. Clone & Install
+```bash
+git clone [https://github.com/](https://github.com/)<YOUR_USERNAME>/<YOUR_REPO_NAME>.git
+cd <YOUR_REPO_NAME>
+npm install
+```
+
+### 2. Configure Environment Variables
+```bash
+cp .env.example .env
+```
+Edit `.env` with your local or Neon `DATABASE_URL` and a 32+ character `SESSION_SECRET`:
+```dotenv
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/iiitt_sports
+SESSION_SECRET=replace_with_strong_random_secret_at_least_32_chars
+ENABLE_DEMO_SWITCHER=true
+CORS_ORIGIN=http://localhost:3000
+TRUST_PROXY=1
+```
+
+### 3. Push Schema, Seed IIITT Data & Launch
+```bash
+npm run db:push      # Push all 43 Drizzle tables & composite indexes
+npm run db:seed      # Seed 9 clubs, personas, tournaments, matches & archive records
+npm run dev          # Start Express API + Vite dev server
+```
+Open `http://localhost:3000` (or Vite dev port shown in terminal). With `ENABLE_DEMO_SWITCHER=true` locally, use the **Role** dropdown in the top bar to switch across Student, Captain, Club Secretary, Match Scorer, Auction Operator, Sports Secretary, and Faculty Advisor personas.
+
+### 4. Verify Checks Before Pushing
+```bash
+npm run typecheck    # TypeScript strict check (tsc --noEmit)
+npm test             # Run automated test suite (20/20 passing)
+npm run build        # Build Vite client + esbuild server bundle
+npm start            # Test production bundle locally on PORT 3000
+```
+
+---
+
+## 🚀 Production Deployment (Neon + Render)
+
+1. **Provision Persistent PostgreSQL on Neon:** Create a database at [neon.tech](https://neon.tech) and copy the connection string (`?sslmode=require`). Push the schema from your terminal once:
+   ```bash
+   DATABASE_URL="postgresql://..." npm run db:push
+   ```
+2. **Create a Render Web Service:** Connect your GitHub repository (or use the included `render.yaml` Blueprint):
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+3. **Set Production Environment Variables on Render:**
+   | Variable | Required in Prod | Description |
+   | :--- | :---: | :--- |
+   | `NODE_ENV` | Yes | `production` |
+   | `DATABASE_URL` | Yes | Neon / Supabase PostgreSQL connection URL |
+   | `SESSION_SECRET` | Yes | Strong random string (32+ chars; validated on boot) |
+   | `ENABLE_DEMO_SWITCHER` | Yes | Must be `false` in production |
+   | `CORS_ORIGIN` | Yes | Exact deployed origin (e.g., `https://your-app.onrender.com`, no wildcard) |
+   | `TRUST_PROXY` | Yes | `1` (required behind Render reverse proxy for `Secure` cookies & IP limits) |
+   | `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | Optional | Enables `@iiitt.ac.in` Google OAuth2 sign-in |
+   | `UPLOAD_DIR` or `S3_*` | Recommended | Persistent disk path or S3/Cloudflare R2/Supabase bucket for player portraits |
+
+---
+
+## ✅ Audit & Verification Status
+
+- **Build & Test Checks:** `npm run db:push`, `npm run typecheck` (`0` errors), `npm test` (`20/20` passing), and `npm run build` (`vite build` + `esbuild`) all verified green.
+- **Hardening Verified:**
+  - `track` (`BOYS` / `GIRLS` / `COMBINED`) propagated end-to-end across auction team registrations, franchises, and tournament teams.
+  - Production reset protection (`assertSafeDatabaseReset`) blocks accidental DB wipes in production.
+  - Inside-transaction `canScoreMatch` re-verification after `.for("update")` on live match event edits.
+  - Unified `<UPLOADS_DIR>/players` storage path + S3-compatible support + magic-byte MIME validation.
+  - Formula-injection sanitization on CSV roster exports and strict URL scheme validation on legacy archive media.
+
+---
+
+<div align="center">
+  <sub>Built for <b>IIIT Tiruchirappalli (IIITT)</b> Sports Council &amp; Prothymos</sub>
+</div>
