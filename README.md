@@ -47,7 +47,7 @@ The **IIITT Sports & Prothymos Platform** is a full-stack campus athletics, tour
 
 ---
 
-## Section 2: Complete Log of What We Did ### (Chronological Build, Audit & Fix Summary)
+## Section 2: Complete Log of What We Did (Chronological Build, Audit & Fix Summary)
 
 1. **Pre-Stage Operator Session Launcher & Live Pool Shuffle:**
    - Replaced inline `BOYS TRACK` / `GIRLS TRACK` buttons on `/live-auction` with a focused **"Launch Live Auction Session"** modal selecting Sport and Gender Track (when `SEPARATE_BOYS_GIRLS`), plus a **Shuffle Remaining Unsold Players** (`POST /api/auction/shuffle`) action using `crypto.randomInt`.
