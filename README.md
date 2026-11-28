@@ -123,7 +123,7 @@ The platform ships with a persistent **Dual Theme System** (`dark` editorial aes
 </table>
 
 <details>
-<summary><b>📸 Light-Mode Club Artwork Variants (<code>*-l.webp</code>)</b></summary>
+<b>Light-Mode Club Artwork Variants (<code>*-l.webp</code>)</b>
 <br />
 <table>
   <tr>
