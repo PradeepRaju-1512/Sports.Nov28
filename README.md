@@ -6,23 +6,6 @@
 
 **Official Campus Athletics, Club Inductions, Multi-Sport Live Scoring, IPL-Style Prothymos Auction & Permanent Sports Archive for Indian Institute of Information Technology Tiruchirappalli (IIIT Trichy)**
 
-<p>
-  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=08080A" alt="React 18" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20+" />
-  <img src="https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express 4" />
-  <img src="https://img.shields.io/badge/PostgreSQL-43_Tables-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Drizzle_ORM-Type--Safe-C5F74F?style=for-the-badge&logo=drizzle&logoColor=08080A" alt="Drizzle ORM" />
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/Real--Time-Server--Sent_Events-DC2626?style=flat-square" alt="SSE" />
-  <img src="https://img.shields.io/badge/Sports_Supported-9_Event--Sourced_Engines-D97706?style=flat-square" alt="9 Sports" />
-  <img src="https://img.shields.io/badge/Tests-20%2F20_Passing-10B981?style=flat-square" alt="Tests Passing" />
-  <img src="https://img.shields.io/badge/Deploy-Render_%2B_Neon-46E3B7?style=flat-square" alt="Render + Neon" />
-</p>
 
 [Architecture](#-system-architecture--real-time-sse-sync) •
 [Visual Showcase](#-visual-showcase--dual-theme-system) •
